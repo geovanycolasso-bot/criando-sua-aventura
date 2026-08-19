@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jornada pelo Reino Perdido - Aventura Interativa com IA</title>
+    <!-- Tailwind CSS CDN para estilização rápida e moderna -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fontes do Google -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #020617 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+
+        .title-font {
+            font-family: 'Cinzel', serif;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .btn-choice {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+        }
+
+        .btn-choice:hover {
+            transform: translateY(-3px) scale(1.01);
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.35) 0%, rgba(168, 85, 247, 0.35) 100%);
+            border-color: rgba(192, 132, 252, 0.8);
+            box-shadow: 0 10px 25px -5px rgba(168, 85, 247, 0.4);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Animação para carregamento da IA */
+        .pulse-loader {
+            animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen items-center justify-center p-4 md:p-8">
+
+    <main class="w-full max-w-3xl flex flex-col items-center">
+        <!-- Cabeçalho do Jogo -->
+        <header class="text-center mb-6">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold tracking-wider uppercase mb-3">
+                <i data-lucide="wand-2" class="w-4 h-4 text-pink-400"></i> Ilustrado com IA (Imagen 4.0)
+            </div>
+            <h1 class="title-font text-3xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-pink-300 tracking-wide">
+                A Lenda do Amuleto Perdido
+            </h1>
+            <p class="text-slate-400 text-sm md:text-base mt-2">
+                Cada cena é gerada por Inteligência Artificial conforme suas decisões!
+            </p>
+        </header>
+
+        <!-- Container do Card da Aventura -->
+        <div class="glass-card w-full rounded-2xl p-6 md:p-8 flex flex-col gap-6 relative overflow-hidden">
+            
+            <!-- Barra de Progresso e Indicador de Cenas -->
+            <div class="flex items-center justify-between text-xs font-medium text-slate-400 border-b border-slate-700/60 pb-4">
+                <span id="passo-numero" class="flex items-center gap-2 text-indigo-400 font-semibold">
+                    <i data-lucide="map-pin" class="w-4 h-4"></i> Cenas exploradas: <span id="passo-contador">1</span>
+                </span>
+                <button id="btn-reiniciar" class="hover:text-indigo-300 flex items-center gap-1 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reiniciar História
+                </button>
+            </div>
+
+            <!-- Área de Imagem do Cenário com Suporte à Geração de IA -->
+            <div class="relative w-full h-56 sm:h-72 rounded-xl overflow-hidden border border-indigo-500/20 shadow-lg group bg-slate-900">
+                
+                <!-- Imagem Principal -->
+                <img id="imagem-cenario" 
+                     src="" 
+                     alt="Ilustração do Cenário" 
+                     class="w-full h-full object-cover transition-all duration-500 group-hover:scale-105 opacity-0"
+                     onerror="this.onerror=null; this.src='https://placehold.co/800x400/1e1b4b/e2e8f0?text=Erro+ao+Carregar+Imagem';" />
+                
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
+                
+                <!-- Indicador de Carregamento de Imagem com IA -->
+                <div id="loader-ia" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 p-4 text-center">
+                    <div class="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                    <p class="text-sm font-medium text-indigo-200 flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-300 animate-bounce"></i>
+                        Gerando ilustração com IA para esta cena...
+                    </p>
+                    <span class="text-xs text-slate-400">Criando imagem personalizada baseada no texto</span>
+                </div>
+
+                <!-- Ícone do Cenario e Tag de IA -->
+                <div class="absolute bottom-3 left-3 flex items-center gap-2">
+                    <div id="icone-cenario" class="w-10 h-10 rounded-lg bg-indigo-950/80 border border-indigo-400/40 flex items-center justify-center text-indigo-300 backdrop-blur-md">
+                        <i data-lucide="book-open" class="w-5 h-5"></i>
+                    </div>
+                    <button id="btn-regerar-imagem" title="Regerar Imagem com IA" class="h-10 px-3 rounded-lg bg-purple-950/80 hover:bg-purple-900/90 border border-purple-400/40 text-purple-200 text-xs font-semibold backdrop-blur-md flex items-center gap-1.5 transition-all">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Regerar IA
+                    </button>
+                </div>
+            </div>
+
+            <!-- Texto Principal da História -->
+            <div id="caixa-texto" class="fade-in text-slate-200 text-base md:text-lg leading-relaxed text-center font-normal min-h-[80px] flex items-center justify-center">
+                <!-- O texto do passo atual será inserido via JS aqui -->
+            </div>
+
+            <!-- Lista de Botões de Opções/Decisões -->
+            <div id="caixa-opcoes" class="flex flex-col gap-3 mt-2">
+                <!-- Os botões de escolha serão gerados dinamicamente via JavaScript -->
+            </div>
+
+            <!-- Painel de Conquista / Finais -->
+            <div id="painel-final" class="hidden text-center p-4 bg-indigo-950/40 rounded-xl border border-indigo-500/30">
+                <p class="text-sm font-semibold text-indigo-300" id="mensagem-final"></p>
+            </div>
+        </div>
+
+        <!-- Rodapé do Projeto -->
+        <footer class="mt-8 text-center text-xs text-slate-500">
+            Unidade de Algoritmos • Integrado com Gemini/Imagen API • Desenvolvido com HTML, CSS e JS
+        </footer>
+    </main>
+
+    <script>
+        // Objeto contendo os dados de cada passo da aventura e o PROMPT da IA exclusivo para cada cena
+        const passos = {
+            0: {
+                icone: "map",
+                promptIA: "A brave young fantasy explorer standing at the entrance of a dense ancient mystical forest split into two distinct paths, one sunlit narrow path and one dark humid trail, high fantasy digital painting, cinematic lighting, 8k resolution, highly detailed",
+                imagemFallback: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=800&q=80",
+                texto: "Você é um jovem explorador em busca da lendária Cidade Perdida de Eldoria. Diante de você se abre uma floresta densa e sombria com dois caminhos distintos.",
+                opcoes: [
+                    { texto: "Seguir pelo caminho estreito e ensolarado à esquerda.", proximoPasso: 1 },
+                    { texto: "Entrar pela trilha escura e úmida à direita.", proximoPasso: 2 }
+                ]
+            },
+            1: {
+                icone: "sun",
+                promptIA: "An old wooden rope suspension bridge crossing over a roaring river with violent white water rapids in a sunlit ancient forest, adventure digital art, glowing sunlight, epic landscape",
+                imagemFallback: "https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?auto=format&fit=crop&w=800&q=80",
+                texto: "O caminho ensolarado o leva até uma ponte de madeira antiga e desgastada sobre um rio com correnteza violenta.",
+                opcoes: [
+                    { texto: "Atravessar a ponte cuidadosamente devagar.", proximoPasso: 3 },
+                    { texto: "Procurar pedras rasas no rio para atravessar a pé.", proximoPasso: 4 }
+                ]
+            },
+            2: {
+                icone: "moon",
+                promptIA: "Entrance to a dark mysterious cavern glowing with magical bioluminescent mushrooms and crystals, faint glowing blue runes, atmospheric fantasy art",
+                imagemFallback: "https://images.unsplash.com/photo-1509114397022-ed747cca3f65?auto=format&fit=crop&w=800&q=80",
+                texto: "A trilha escura o conduz a uma caverna misteriosa de onde ecoam ruídos estranhos e luzes cintilantes.",
+                opcoes: [
+                    { texto: "Acender uma tocha e entrar na caverna.", proximoPasso: 5 },
+                    { texto: "Contornar a caverna e seguir pela encosta da montanha.", proximoPasso: 6 }
+                ]
+            },
+            3: {
+                icone: "shield-alert",
+                promptIA: "A wooden bridge breaking in half over a river gorge while a hero leaps safely clinging to a vine toward a giant ancient stone gate, dramatic action fantasy artwork",
+                imagemFallback: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80",
+                texto: "A ponte cede no meio do trajeto, mas você consegue se agarrar a um cipó e pular com segurança para o outro lado! À sua frente surge o Portão de Eldoria.",
+                opcoes: [
+                    { texto: "Decifrar os símbolos antigos gravados no portão.", proximoPasso: 7 },
+                    { texto: "Tentar empurrar a grande porta de pedra.", proximoPasso: 8 }
+                ]
+            },
+            4: {
+                icone: "waves",
+                promptIA: "An exhausted fantasy explorer sitting soaking wet on the rocky shoreline of a raging river, lost map floating away in rapids, dramatic jungle art",
+                imagemFallback: "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=800&q=80",
+                texto: "A correnteza forte arrasta seus pertences, mas você consegue nadar até a margem oposta, muito cansado e sem seu mapa.",
+                opcoes: [
+                    { texto: "Descansar embaixo de uma árvore antiga.", proximoPasso: 8 },
+                    { texto: "Continuar caminhando mesmo exausto.", proximoPasso: 7 }
+                ]
+            },
+            5: {
+                icone: "sparkles",
+                promptIA: "A glowing ancient wise wizard guardian holding a magical staff inside a crystal cave welcoming a young adventurer holding a flaming torch, mystical fantasy art",
+                imagemFallback: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80",
+                texto: "Dentro da caverna, você encontra um sábio guardião que reconhece sua coragem ao empunhar a luz.",
+                opcoes: [
+                    { texto: "Pedir ao guardião a chave mágica da cidade.", proximoPasso: 9 },
+                    { texto: "Perguntar sobre os perigos do caminho.", proximoPasso: 7 }
+                ]
+            },
+            6: {
+                icone: "mountain",
+                promptIA: "A dark mountain storm with lightning strikes causing a dangerous rock avalanche landslide blocking a narrow cliff trail, epic environmental fantasy artwork",
+                imagemFallback: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80",
+                texto: "Na encosta da montanha, uma tempestade súbita o obriga a se abrigar sob uma rocha. O caminho fica bloqueado por deslizamentos.",
+                opcoes: [
+                    { texto: "Voltar para o início e escolher outro caminho.", proximoPasso: 0 }
+                ]
+            },
+            7: {
+                icone: "key",
+                promptIA: "An ancient giant temple stone door engraved with glowing magical sun runes and three golden solar gems floating in slots, mystical ancient temple ruins, fantasy illustration",
+                imagemFallback: "https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=800&q=80",
+                texto: "Ao estudar as inscrições, você descobre que precisa alinhar três gemas solares para abrir o grande templo.",
+                opcoes: [
+                    { texto: "Usar a sabedoria e paciência para alinhar os cristais.", proximoPasso: 9 },
+                    { texto: "Forçar o mecanismo usando sua espada.", proximoPasso: 10 }
+                ]
+            },
+            8: {
+                icone: "skull",
+                promptIA: "Ancient temple defense mechanism activated, heavy stone floor trapdoor opening into a pitch dark abyss with red glowing runes, dangerous fantasy scene",
+                imagemFallback: "https://images.unsplash.com/photo-1519074069444-1ba4eae16748?auto=format&fit=crop&w=800&q=80",
+                texto: "O mecanismo de defesa do templo é ativado devido ao impacto! Alçapões se abrem e você precisa recuar rapidamente.",
+                opcoes: [
+                    { texto: "Recuar e tentar a entrada da caverna.", proximoPasso: 2 }
+                ]
+            },
+            // --- FINAIS DO JOGO ---
+            9: {
+                icone: "trophy",
+                promptIA: "A magical glowing golden ancient amulet levitating in a magnificent golden sunlit palace inside the lost city of Eldoria, triumphant treasure fantasy artwork, golden rays",
+                imagemFallback: "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=800&q=80",
+                texto: "🏆 VITÓRIA! Suas escolhas sábias o guiaram ao interior de Eldoria! Você descobriu o Amuleto Perdido e se tornou uma lenda entre os exploradores!",
+                opcoes: [],
+                eFinal: true,
+                sucesso: true
+            },
+            10: {
+                icone: "x-circle",
+                promptIA: "A broken ancient stone temple entrance collapsed with heavy boulders, broken magical mechanism, lost temple forever closed, dark tragic fantasy scene",
+                imagemFallback: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80",
+                texto: "❌ FIM DE JOGO! O mecanismo quebrou e selou o templo para sempre. A aventura termina aqui, mas você pode tentar novamente com novas decisões!",
+                opcoes: [],
+                eFinal: true,
+                sucesso: false
+            }
+        };
+
+        const elementoTexto = document.getElementById('caixa-texto');
+        const elementoOpcoes = document.getElementById('caixa-opcoes');
+        const elementoIcone = document.getElementById('icone-cenario');
+        const elementoImagem = document.getElementById('imagem-cenario');
+        const elementoContador = document.getElementById('passo-contador');
+        const btnReiniciar = document.getElementById('btn-reiniciar');
+        const btnRegerarImagem = document.getElementById('btn-regerar-imagem');
+        const painelFinal = document.getElementById('painel-final');
+        const mensagemFinal = document.getElementById('mensagem-final');
+        const loaderIA = document.getElementById('loader-ia');
+
+        let passoAtual = 0;
+        let passosVisitados = 1;
+        const cacheImagensIA = {}; // Cache para não precisar regerar imagens já criadas
+
+        // Função para buscar retentativa em chamadas de API
+        async function fetchComRetry(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                } catch (e) {
+                    // ignora erros intermediários e tenta de novo
+                }
+                await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+            }
+            return fetch(url, options);
+        }
+
+        // Função responsável por chamar a API do Imagen 4.0 para gerar a imagem da cena
+        async function gerarImagemParaPasso(passoId, forcarNovageneracao = false) {
+            const passo = passos[passoId];
+
+            // Exibe o loader
+            loaderIA.classList.remove('hidden');
+            elementoImagem.classList.add('opacity-0');
+
+            // Se a imagem já estiver no cache e não for um pedido de força bruta
+            if (cacheImagensIA[passoId] && !forcarNovageneracao) {
+                elementoImagem.src = cacheImagensIA[passoId];
+                elementoImagem.classList.remove('opacity-0');
+                loaderIA.classList.add('hidden');
+                return;
+            }
+
+            try {
+                const apiKey = ""; // API key injetada automaticamente no ambiente do Canvas
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+                
+                const payload = { 
+                    instances: { prompt: passo.promptIA }, 
+                    parameters: { "sampleCount": 1 } 
+                };
+
+                const response = await fetchComRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (result.predictions && result.predictions.length > 0 && result.predictions[0].bytesBase64Encoded) {
+                    const urlBase64 = `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+                    cacheImagensIA[passoId] = urlBase64;
+                    elementoImagem.src = urlBase64;
+                } else {
+                    // Caso falhe ou a API não retorne imagem, usa a imagem estática de backup
+                    elementoImagem.src = passo.imagemFallback;
+                }
+            } catch (erro) {
+                console.error("Erro ao gerar imagem com IA:", erro);
+                // Fallback em caso de indisponibilidade
+                elementoImagem.src = passo.imagemFallback;
+            } finally {
+                elementoImagem.classList.remove('opacity-0');
+                loaderIA.classList.add('hidden');
+            }
+        }
+
+        function mostraPasso(passoId) {
+            const passo = passos[passoId];
+            passoAtual = passoId;
+
+            // Animação de entrada do texto
+            elementoTexto.classList.remove('fade-in');
+            void elementoTexto.offsetWidth; // Força re-flow
+            elementoTexto.classList.add('fade-in');
+
+            // Atualiza texto e contador
+            elementoTexto.textContent = passo.texto;
+            elementoContador.textContent = passosVisitados;
+
+            // Atualiza ícone do Lucide dinamico
+            elementoIcone.innerHTML = `<i data-lucide="${passo.icone}" class="w-5 h-5"></i>`;
+            lucide.createIcons();
+
+            // Gera / carrega a imagem do cenário usando IA
+            gerarImagemParaPasso(passoId);
+
+            // Limpa as opções anteriores
+            elementoOpcoes.innerHTML = '';
+
+            // Se for um passo final
+            if (passo.eFinal) {
+                painelFinal.classList.remove('hidden');
+                if (passo.sucesso) {
+                    mensagemFinal.textContent = "Parabéns! Você concluiu a jornada com sucesso absoluto!";
+                    mensagemFinal.className = "text-sm font-semibold text-emerald-400";
+                } else {
+                    mensagemFinal.textContent = "Não foi dessa vez. Que tal tentar outra estratégia?";
+                    mensagemFinal.className = "text-sm font-semibold text-rose-400";
+                }
+
+                // Cria botão para reiniciar
+                const btnNovoJogo = document.createElement('button');
+                btnNovoJogo.className = "btn-choice w-full p-4 rounded-xl text-indigo-200 font-semibold text-center flex items-center justify-center gap-2 mt-2";
+                btnNovoJogo.innerHTML = `<i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i> Jogar Novamente`;
+                btnNovoJogo.onclick = reiniciarJogo;
+                elementoOpcoes.appendChild(btnNovoJogo);
+                lucide.createIcons();
+                return;
+            } else {
+                painelFinal.classList.add('hidden');
+            }
+
+            // Cria os botões para cada opção disponível
+            passo.opcoes.forEach(opcao => {
+                const botao = document.createElement('button');
+                botao.className = "btn-choice text-left w-full p-4 rounded-xl text-slate-200 text-sm md:text-base font-medium flex items-center justify-between group";
+                botao.innerHTML = `
+                    <span>${opcao.texto}</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-indigo-400 group-hover:translate-x-1 transition-transform"></i>
+                `;
+                botao.addEventListener('click', () => {
+                    passosVisitados++;
+                    mostraPasso(opcao.proximoPasso);
+                });
+                elementoOpcoes.appendChild(botao);
+            });
+
+            // Recarrega os ícones Lucide nos botões gerados
+            lucide.createIcons();
+        }
+
+        function reiniciarJogo() {
+            passosVisitados = 1;
+            mostraPasso(0);
+        }
+
+        btnReiniciar.addEventListener('click', reiniciarJogo);
+        
+        btnRegerarImagem.addEventListener('click', () => {
+            gerarImagemParaPasso(passoAtual, true);
+        });
+
+        // Inicializa o jogo no passo 0
+        mostraPasso(0);
+    </script>
+</body>
+</html>
